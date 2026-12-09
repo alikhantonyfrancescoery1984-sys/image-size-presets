@@ -1,6 +1,6 @@
 # Image Size Presets
 
-Set a default image size for **a note**, **a folder**, or **your whole vault** — with one click, no CSS and no per-image dragging.
+Set a default image size for **a note**, **a folder**, or **your whole vault** — with one click, no CSS and no per-image dragging. The same size can now be carried into **PDF export** as **Current size** or **Original size**.
 
 Obsidian shows images at their natural resolution, so a 2940px screenshot fills the editor. Dragging the corner of every pasted screenshot gets old fast. This plugin replaces that with six presets and three scopes.
 
@@ -50,6 +50,7 @@ Click the image icon in the ribbon (or run **Image size: open image size picker*
 - **Scope**: this note / this folder / all notes
 - **Size**: Tiny 160 · Small 240 · Medium 400 · Large 640 · Extra large 900 · No limit
 - **Alignment**: left / center / right / follow default
+- **PDF export**: choose **Current size** or **Original size** in Obsidian's own Export to PDF dialog
 - A status line naming the value in effect and which layer it came from
 
 Pick a size, the panel closes, done.
@@ -73,6 +74,29 @@ If you would rather keep hand-tuned inline widths, turn off **Unify width** in t
 
 Alignment resolves the same way, using `image-align: center` in frontmatter.
 
+## PDF export size
+
+Obsidian's own **Export to PDF** dialog gets one extra row, **Image size**:
+
+| Choice | What the PDF does |
+| --- | --- |
+| **Current size** (default) | Uses the width each image has in the note: the note/folder/vault cap, the note pane's content width, and inline `\|width` when **Unify width** is off. |
+| **Original size** | Removes the plugin cap, keeps inline `\|width`, and only constrains the image to the printable paper area. |
+
+What it covers:
+
+- All six presets, including **160 / 400 / 640 / No limit**.
+- Switching between **Current size** and **Original size** on every export.
+- Wide, tall and small images; small images are never upscaled.
+- WikiLink embeds (`![[image.png|400]]`) and standard Markdown images (`![](image.png)`).
+- The same image referenced more than once at different inline widths.
+- Same-named images in different folders.
+- Consecutive exports, cancelling, and a failed save: each export starts on **Current size**, and no state is left behind.
+
+No note content is rewritten. Obsidian renders the PDF into a throwaway hidden window; the plugin only adds a scoped stylesheet to that window. See [docs/export-pdf.md](docs/export-pdf.md).
+
+**Paper is still the final limit.** A 1200px image on A4 is reduced to the printable width even in **Original size**, and a 640px preset may be reduced by the page margins. Choose a larger paper or smaller margins if you need the full pixel width.
+
 ## Settings
 
 | Setting | Default | Meaning |
@@ -86,7 +110,7 @@ Alignment resolves the same way, using `image-align: center` in frontmatter.
 ## What it does not touch
 
 - **Canvas and Excalidraw** embeds — not `<img>` elements inside a Markdown view.
-- **Pandoc / PDF / Word exports** — those read the width written in the Markdown, not what is displayed on screen.
+- **Pandoc / Word exports** — those read the width written in the Markdown, not what is displayed on screen. PDF export is supported through the dialog described above.
 
 ## How it works
 
@@ -110,6 +134,8 @@ Three details exist to keep images from flickering or going unstyled:
 - While Obsidian is rebuilding its metadata cache, `getFileCache()` returns `null`. That is treated as "not ready yet": the pane is left alone and retried, instead of falling back to the default width and resizing every image.
 - The computed state for a pane is compared against the last applied one, so an unchanged note is never touched. Obsidian fires a metadata-changed event on every keystroke.
 
+For PDF export, Obsidian does not print the pane: it re-renders the Markdown into a hidden window and calls `printToPDF` there. The plugin registers a `MarkdownPostProcessor`, detects that window's `.print` container, and injects a scoped stylesheet with the chosen cap. Nothing is written to the note, and there is no restore timer.
+
 ## Development
 
 ```bash
@@ -129,6 +155,9 @@ npm run lint        # eslint + eslint-plugin-obsidianmd
 - Settings rows do not appear in Obsidian 1.13+'s settings search yet (the declarative `getSettingDefinitions()` API is not adopted).
 - Folder rules match by path prefix, not by glob.
 - A max-height above 0 takes priority over the width on tall images.
+- **Current size** means "what you see": a narrow note pane exports narrower than the preset. The preset is a maximum, not a forced upscale.
+- A4 paper and its margins are the final limit. A 640px preset may come out at the printable width; use larger paper or smaller margins for the full pixel width.
+- PDF export is provided by Obsidian desktop. The plugin only adds the size row when that dialog is available.
 
 ## License
 

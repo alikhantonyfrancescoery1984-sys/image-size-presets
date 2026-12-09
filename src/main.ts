@@ -1,5 +1,6 @@
 import { MarkdownView, Plugin, type TFile } from 'obsidian';
 import { t } from './i18n';
+import { ExportGuard } from './export';
 import { SizePickerModal } from './modal';
 import { computePaneState, paneStateKey } from './pane-state';
 import type { PaneState } from './pane-state';
@@ -36,6 +37,9 @@ export default class ImageSizePresetsPlugin extends Plugin {
 
 	private retries = 0;
 
+	/** Asks which image size a PDF export should use. */
+	private exportGuard!: ExportGuard;
+
 	async onload(): Promise<void> {
 		await this.loadSettings();
 
@@ -67,7 +71,13 @@ export default class ImageSizePresetsPlugin extends Plugin {
 
 		this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.scheduleRefresh(0)));
 		this.registerEvent(this.app.workspace.on('layout-change', () => this.scheduleRefresh(0)));
-		this.registerEvent(this.app.workspace.on('file-open', () => this.scheduleRefresh(0)));
+		this.registerEvent(
+			this.app.workspace.on('file-open', () => {
+				// Switching notes cancels an ongoing "export at original size".
+				this.exportGuard?.restore();
+				this.scheduleRefresh(0);
+			})
+		);
 		this.registerEvent(this.app.metadataCache.on('changed', () => this.scheduleRefresh(120)));
 		// Fires once the initial index is built; without it a pane opened during
 		// startup could keep the "cache not ready" state forever.
@@ -75,10 +85,17 @@ export default class ImageSizePresetsPlugin extends Plugin {
 
 		this.addSettingTab(new ImageSizeSettingTab(this.app, this));
 
+		// Obsidian renders the PDF into a hidden window and runs the normal
+		// MarkdownPostProcessor chain there. ExportGuard styles that DOM only;
+		// it never rewrites the note or the editor buffer.
+		this.exportGuard = new ExportGuard(this.app, this);
+		this.exportGuard.install();
+
 		this.app.workspace.onLayoutReady(() => this.refresh());
 	}
 
 	onunload(): void {
+		this.exportGuard?.uninstall();
 		if (this.refreshTimer !== null) {
 			window.clearTimeout(this.refreshTimer);
 			this.refreshTimer = null;
@@ -118,6 +135,9 @@ export default class ImageSizePresetsPlugin extends Plugin {
 	}
 
 	openPicker(scope?: Scope): void {
+		// An export may still have inline widths pinned for its PDF render; drop
+		// them first so changing the size always takes effect immediately.
+		this.exportGuard?.restore();
 		new SizePickerModal(this.app, this, scope).open();
 	}
 
@@ -210,6 +230,11 @@ export default class ImageSizePresetsPlugin extends Plugin {
 		el.style.removeProperty('--isp-height');
 		el.classList.remove('isp-force');
 		for (const option of ALIGNS) el.classList.remove(`isp-align-${option}`);
+	}
+
+	/** Drops the cached state for a pane so the next refresh reapplies it. */
+	forgetPane(el: HTMLElement): void {
+		this.lastState.delete(el);
 	}
 
 	effectiveWidthFor(file: TFile | null): ScopeResolution {

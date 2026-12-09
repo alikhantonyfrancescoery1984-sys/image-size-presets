@@ -1,3 +1,4 @@
+import { isChineseLocale } from './locale';
 import type { Align, Scope, SizeKey } from './types';
 
 export interface Strings {
@@ -36,6 +37,15 @@ export interface Strings {
 	ruleDelete: string;
 	rootFolder: string;
 	followDefault: string;
+	exportTitle: string;
+	exportRowName: string;
+	exportRowDesc: string;
+	exportHint: string;
+	exportCurrent: string;
+	exportCurrentDesc: string;
+	exportOriginal: string;
+	exportOriginalDesc: string;
+	exportOriginalApplied: string;
 }
 
 const zh: Strings = {
@@ -74,6 +84,15 @@ const zh: Strings = {
 	ruleDelete: '删除',
 	rootFolder: '（库根目录）',
 	followDefault: '跟随默认',
+	exportTitle: '导出为 PDF · 图片大小',
+	exportRowName: '图片大小',
+	exportRowDesc: '导出后的图片用哪种大小',
+	exportHint: '导出后的图片用哪种大小？',
+	exportCurrent: '当前大小',
+	exportCurrentDesc: '按你在笔记里看到的尺寸（推荐）',
+	exportOriginal: '原图大小',
+	exportOriginalDesc: '撤销缩放上限，按图片原始尺寸导出',
+	exportOriginalApplied: '已按原图大小导出，导出后会自动恢复',
 };
 
 const en: Strings = {
@@ -112,15 +131,53 @@ const en: Strings = {
 	ruleDelete: 'Delete',
 	rootFolder: '(vault root)',
 	followDefault: 'Follow default',
+	exportTitle: 'Export to PDF · image size',
+	exportRowName: 'Image size',
+	exportRowDesc: 'Which size the exported images should use',
+	exportHint: 'Which image size should the exported file use?',
+	exportCurrent: 'Current size',
+	exportCurrentDesc: 'Exactly what you see in the note (recommended)',
+	exportOriginal: 'Original size',
+	exportOriginalDesc: 'Drop the caps and export at natural size',
+	exportOriginalApplied: 'Exporting at original size; the caps are restored afterwards',
 };
 
-function detectChinese(): boolean {
+/**
+ * Obsidian does not expose the UI language in one place, so three signals are
+ * tried in order. Relying on localStorage alone made the plugin fall back to
+ * English even when the rest of the app was Chinese.
+ */
+function localeCandidates(): string[] {
+	const found: string[] = [];
+
 	try {
-		const lang = activeWindow.localStorage.getItem('language') ?? '';
-		return String(lang).toLowerCase().startsWith('zh');
+		const lang = activeDocument.documentElement.lang;
+		if (lang) found.push(lang);
 	} catch {
-		return false;
+		// no document yet
 	}
+
+	try {
+		const moment = (activeWindow as unknown as { moment?: { locale(): string } }).moment;
+		if (moment) found.push(moment.locale());
+	} catch {
+		// moment not ready
+	}
+
+	try {
+		const stored = activeWindow.localStorage.getItem('language');
+		if (stored) found.push(stored);
+	} catch {
+		// storage blocked
+	}
+
+	return found;
 }
+
+function detectChinese(): boolean {
+	return localeCandidates().some(isChineseLocale);
+}
+
+export const strings: { zh: Strings; en: Strings } = { zh, en };
 
 export const t: Strings = detectChinese() ? zh : en;

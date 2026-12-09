@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+
+- **PDF export image size.** Obsidian's native **Export to PDF** dialog now has
+  an extra **Image size** row with two choices:
+  - **Current size** — the PDF uses the width each image actually has in the
+    note: the note/folder/vault cap, the note pane width, and the inline
+    `|width` rules when **Unify width** is off.
+  - **Original size** — removes the plugin cap, keeps inline `|width` values,
+    and still keeps oversized images inside the printable paper area.
+
+  The choice applies to WikiLink embeds, standard Markdown images, wide, tall
+  and small images, the same image referenced more than once at different
+  sizes, and same-named images in different folders. Each export is independent:
+  opening the dialog again starts on **Current size**, cancelling or a failed
+  save leaves no state behind, and the note Markdown and image files are never
+  modified.
+
+### Fixed
+
+- **The export guard was never installed.** `ExportGuard` was created but
+  `install()` was not called, so the dialog row and all export handling were
+  inactive. The guard is now installed from `onload`.
+- **The old export path wrote to the note.** It rewrote embed widths and relied
+  on a 120-second restore timer. Obsidian actually prints a hidden, re-rendered
+  window, so that approach could not reach the PDF. The export path now styles
+  only the throwaway print DOM and has no timer or note backup.
+- **Stale dialog state.** A new export always resets to `Current size`, and the
+  click handler reads the select value directly.
+
 ## 1.3.2
 
 ### Fixed

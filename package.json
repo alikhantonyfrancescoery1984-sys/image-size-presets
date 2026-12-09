@@ -1,7 +1,7 @@
 {
   "name": "image-size-presets",
-  "version": "1.3.2",
-  "description": "Set default image sizes per note, folder, or vault with one click.",
+  "version": "1.4.0",
+  "description": "Set image sizes per note, folder, or vault, including PDF export.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
@@ -10,6 +10,7 @@
     "test:layout": "node scripts/layout-test.mjs",
     "preview": "node scripts/layout-preview.mjs",
     "lint": "eslint src",
+    "test:dialog": "node scripts/dialog-test.mjs",
     "version": "node version-bump.mjs && git add manifest.json versions.json"
   },
   "keywords": [

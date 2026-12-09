@@ -1,9 +1,9 @@
 {
 	"id": "image-size-presets",
 	"name": "Image Size Presets",
-	"version": "1.3.2",
+	"version": "1.4.0",
 	"minAppVersion": "1.5.1",
-	"description": "Set default image sizes per note, folder, or vault with one click.",
+	"description": "Set image sizes per note, folder, or vault, including PDF export.",
 	"author": "auryn",
 	"authorUrl": "https://github.com/alikhantonyfrancescoery1984-sys",
 	"isDesktopOnly": false

@@ -3,4 +3,6 @@
 import './resolve.test';
 import './render.test';
 import './pane-state.test';
+import './export.test';
+import './locale.test';
 import './css-contract.test';
